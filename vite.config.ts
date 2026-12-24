@@ -5,6 +5,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages serves this project repo under /Portfolio-Site/
+    base: process.env.GITHUB_ACTIONS ? '/Portfolio-Site/' : '/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

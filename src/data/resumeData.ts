@@ -1,8 +1,10 @@
 // ============================================================================
-// EDITABLE SOCIAL LINKS (Update your GitHub URL right here!)
+// SOCIAL & REPOSITORY LINKS
 // ============================================================================
-export const GITHUB_PROFILE_URL = 'https://github.com/your-github-username';
-export const GITHUB_DISPLAY_HANDLE = 'github.com/your-github-username';
+export const GITHUB_PROFILE_URL = 'https://github.com/abeerz-swe';
+export const GITHUB_DISPLAY_HANDLE = 'github.com/abeerz-swe';
+export const GITHUB_REPO_URL = 'https://github.com/abeerz-swe/Portfolio-Site';
+export const GITHUB_REPO_DISPLAY = 'github.com/abeerz-swe/Portfolio-Site';
 export const LINKEDIN_PROFILE_URL = 'https://www.linkedin.com/in/abeerzaidi/';
 export const LINKEDIN_DISPLAY_HANDLE = 'linkedin.com/in/abeerzaidi';
 

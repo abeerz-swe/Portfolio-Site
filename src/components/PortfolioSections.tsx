@@ -5,6 +5,8 @@ import {
   ArcadeGameId,
   GITHUB_PROFILE_URL,
   GITHUB_DISPLAY_HANDLE,
+  GITHUB_REPO_URL,
+  GITHUB_REPO_DISPLAY,
   LINKEDIN_PROFILE_URL,
   LINKEDIN_DISPLAY_HANDLE
 } from '../data/resumeData';
@@ -695,7 +697,7 @@ export const LinksView: React.FC = () => {
           </a>
         </div>
 
-        {/* GitHub Card (Placeholder ready for manual edit in src/data/resumeData.ts) */}
+        {/* GitHub Profile & Portfolio Repository Card */}
         <div className="rounded-xl sm:rounded-none border border-white/15 bg-[#0A0C10] p-5 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6">
           <div>
             <div className="text-xs font-mono-tabular text-amber-400 mb-1.5 sm:mb-2">
@@ -706,14 +708,21 @@ export const LinksView: React.FC = () => {
               {GITHUB_DISPLAY_HANDLE}
             </p>
             <p className="text-xs sm:text-sm text-slate-400 mt-3 sm:mt-4 leading-relaxed">
-              Open-source repositories, full-stack TypeScript and Python projects, and cloud-native
-              Kubernetes tooling. (Configured via{' '}
-              <code className="text-amber-300 font-mono-tabular">GITHUB_PROFILE_URL</code> in{' '}
-              <code className="text-slate-200 font-mono-tabular">src/data/resumeData.ts</code>).
+              Open-source repositories, full-stack TypeScript and Python projects, cloud-native
+              Kubernetes tooling, and the source code for this portfolio at{' '}
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-amber-300 hover:text-amber-200 font-mono-tabular underline underline-offset-2 break-all"
+              >
+                {GITHUB_REPO_DISPLAY}
+              </a>
+              .
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <a
               href={GITHUB_PROFILE_URL}
               target="_blank"
@@ -723,10 +732,19 @@ export const LinksView: React.FC = () => {
               <span>Visit GitHub</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 py-3 px-4 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 font-semibold text-xs transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+            >
+              <span>Portfolio Repo</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
             <button
               type="button"
               onClick={() => copyValue(GITHUB_PROFILE_URL, 'github')}
-              className="py-3 px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-white/15 text-slate-300 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              className="w-full sm:w-auto py-3 px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-white/15 text-slate-300 text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               {copiedField === 'github' ? (
                 <>

@@ -10,7 +10,7 @@ import {
   ArrowRight,
   ArrowLeft
 } from 'lucide-react';
-import { RESUME_DATA, ArcadeGameId } from './data/resumeData';
+import { RESUME_DATA, ArcadeGameId, GITHUB_REPO_URL } from './data/resumeData';
 import { HomeView, LinksView } from './components/PortfolioSections';
 import { sound } from './utils/sound';
 
@@ -457,6 +457,15 @@ export default function App() {
             >
               Links
             </button>
+            <span>·</span>
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white transition-colors"
+            >
+              GitHub Repo
+            </a>
           </div>
         </div>
       </footer>
