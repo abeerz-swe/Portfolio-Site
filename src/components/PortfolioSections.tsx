@@ -398,7 +398,7 @@ export const HomeView: React.FC<{
 
       {/* SECTION 02: SKILLS */}
       <section id="skills" className="scroll-mt-20 flex flex-col gap-6 sm:gap-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 pb-4 sm:pb-5 border-b border-white/15">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-2 lg:gap-6 pb-4 sm:pb-5 border-b border-white/15">
           <div>
             <div className="text-[11px] sm:text-xs font-mono-tabular text-blue-400 mb-1">
               02 · TECHNICAL CAPABILITIES
@@ -407,33 +407,38 @@ export const HomeView: React.FC<{
               Languages, Frameworks & Cloud-Native DevOps
             </h2>
           </div>
-          <div className="text-xs font-mono-tabular text-slate-400">
+          <div className="text-xs font-mono-tabular text-slate-400 shrink-0 lg:text-right">
             FULL-STACK & INFRASTRUCTURE MATRIX
           </div>
         </div>
 
         <div className="rounded-xl sm:rounded-none overflow-hidden grid grid-cols-1 md:grid-cols-3 border border-white/15 bg-[#0A0C10] divide-y md:divide-y-0 md:divide-x divide-white/15">
           {RESUME_DATA.skills.map((skillGroup) => (
-            <div key={skillGroup.category} className="p-5 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6">
-              <div>
-                <div className="flex items-center justify-between text-xs font-mono-tabular text-blue-400 mb-3 sm:mb-4">
+            <div
+              key={skillGroup.category}
+              className="min-w-0 overflow-hidden p-5 sm:p-6 lg:p-8 flex flex-col justify-between gap-5 sm:gap-6"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular text-blue-400 mb-3 sm:mb-4">
                   <span>CATEGORY {skillGroup.index}</span>
-                  <Code2 className="w-4 h-4" />
+                  <Code2 className="w-4 h-4 shrink-0" />
                 </div>
-                <h3 className="text-lg sm:text-xl font-bold text-white mb-3 sm:mb-4">
+                <h3 className="text-lg lg:text-xl font-bold text-white leading-snug mb-3 sm:mb-4 md:min-h-[3rem] lg:min-h-0">
                   {skillGroup.category}
                 </h3>
                 {/* Clean unboxed typographic list per Zero-Pill Discipline */}
-                <p className="text-xs sm:text-sm text-slate-200 leading-loose">
+                <ul className="flex flex-wrap items-baseline gap-x-2 gap-y-2 text-xs sm:text-sm text-slate-200 leading-relaxed">
                   {skillGroup.items.map((item, idx) => (
-                    <React.Fragment key={item}>
-                      <span className="font-medium text-white">{item}</span>
+                    <li key={item} className="inline-flex items-baseline gap-2 max-w-full">
+                      <span className="font-medium text-white break-words">{item}</span>
                       {idx < skillGroup.items.length - 1 && (
-                        <span className="mx-2 text-slate-500">·</span>
+                        <span aria-hidden="true" className="text-slate-500 select-none">
+                          ·
+                        </span>
                       )}
-                    </React.Fragment>
+                    </li>
                   ))}
-                </p>
+                </ul>
               </div>
 
               <div className="pt-3 sm:pt-4 border-t border-white/10 text-xs font-mono-tabular text-slate-500">
@@ -452,7 +457,7 @@ export const HomeView: React.FC<{
               03 · INTERACTIVE GAME PROJECTS
             </div>
             <h2 className="text-xl sm:text-3xl font-bold text-white tracking-tight">
-              Open-API Web Games
+              Web Games
             </h2>
           </div>
           <div className="text-xs font-mono-tabular text-slate-400">
@@ -472,7 +477,6 @@ export const HomeView: React.FC<{
               {/* Tile Top Metadata */}
               <div className="relative z-10 flex items-center justify-between text-xs font-mono-tabular">
                 <span className="text-blue-400 font-bold">PROJECT {project.index}</span>
-                <span className="text-slate-400">OPEN API</span>
               </div>
 
               {/* Center Vector Artwork */}

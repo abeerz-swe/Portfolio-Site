@@ -297,8 +297,8 @@ export default function App() {
                 className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs font-semibold text-slate-200 bg-[#11151E] hover:bg-slate-800 border border-white/15 rounded-lg transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline">Back to Resume</span>
-                <span className="sm:hidden">Resume</span>
+                <span className="hidden sm:inline">Back to Resumé</span>
+                <span className="sm:hidden">Resumé</span>
               </button>
             )}
           </div>
