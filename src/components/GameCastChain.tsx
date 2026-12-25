@@ -169,7 +169,9 @@ export const GameCastChain: React.FC = () => {
     type: 'error' | 'info' | 'success';
     text: string;
   } | null>(null);
-  const [showHint, setShowHint] = useState<boolean>(false);
+  const [showHintPanel, setShowHintPanel] = useState<boolean>(false);
+  const [showStartHint, setShowStartHint] = useState<boolean>(false);
+  const [showTargetHint, setShowTargetHint] = useState<boolean>(false);
   const [showRules, setShowRules] = useState<boolean>(false);
 
   // Trigger multi-decade (1970s-2020s) movie & cast database ingestion on mount
@@ -248,7 +250,9 @@ export const GameCastChain: React.FC = () => {
       setLiveResults([]);
       setActiveSuggestionIdx(0);
       setFeedbackMsg(null);
-      setShowHint(false);
+      setShowHintPanel(false);
+      setShowStartHint(false);
+      setShowTargetHint(false);
       setGameState('PLAYING');
     },
     [playedPuzzleIds, puzzle.id, selectedMode]
@@ -484,11 +488,12 @@ export const GameCastChain: React.FC = () => {
     }
   };
 
-  const validNextHints = useMemo(() => {
+  const startHints = useMemo(() => {
     if (expectedStepType === 'movie') {
       const actor = ACTORS_MAP.get(currentTip.id);
       if (!actor) return [];
       return actor.movieIds
+        .filter((id) => !usedNodeIds.has(id))
         .slice(0, 18)
         .map((id) => MOVIES_MAP.get(id)?.title)
         .filter(Boolean) as string[];
@@ -502,6 +507,30 @@ export const GameCastChain: React.FC = () => {
         .filter(Boolean) as string[];
     }
   }, [currentTip.id, expectedStepType, usedNodeIds, dbStats.version]);
+
+  const targetHints = useMemo(() => {
+    if (puzzle.targetNode.type === 'actor') {
+      const actor = ACTORS_MAP.get(puzzle.targetNode.id);
+      if (!actor) return [];
+      return actor.movieIds
+        .filter((id) => !usedNodeIds.has(id))
+        .slice(0, 18)
+        .map((id) => MOVIES_MAP.get(id)?.title)
+        .filter(Boolean) as string[];
+    } else {
+      const movie = MOVIES_MAP.get(puzzle.targetNode.id);
+      if (!movie) return [];
+      return movie.actorIds
+        .filter((id) => !usedNodeIds.has(id))
+        .slice(0, 18)
+        .map((id) => ACTORS_MAP.get(id)?.name)
+        .filter(Boolean) as string[];
+    }
+  }, [puzzle.targetNode.id, puzzle.targetNode.type, usedNodeIds, dbStats.version]);
+
+  const activeHintCount = (showStartHint ? 1 : 0) + (showTargetHint ? 1 : 0);
+  const bothHintsActive = showStartHint && showTargetHint;
+  const isAtStartNode = chain.length === 1;
 
   const severity = getSeverityTheme(attemptsUsed);
   const guessedMiddleNodes = chain
@@ -537,12 +566,25 @@ export const GameCastChain: React.FC = () => {
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
-              onClick={() => setShowHint((prev) => !prev)}
+              onClick={() => {
+                sound.playTap();
+                setShowHintPanel((prev) => !prev);
+              }}
               disabled={gameState !== 'PLAYING'}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-200 bg-slate-800/80 hover:bg-slate-700 disabled:opacity-40 rounded-lg border border-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 ${
+                showHintPanel || activeHintCount > 0
+                  ? 'text-amber-200 bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/40'
+                  : 'text-slate-200 bg-slate-800/80 hover:bg-slate-700 border-white/10'
+              }`}
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>{showHint ? 'Hide Hint' : 'Hint'}</span>
+              <span>
+                {showHintPanel
+                  ? 'Hide Hints'
+                  : activeHintCount > 0
+                  ? `Hints (${activeHintCount}/2)`
+                  : 'Hints'}
+              </span>
             </button>
 
             <button
@@ -618,7 +660,9 @@ export const GameCastChain: React.FC = () => {
             Connect the starting <span className="text-white font-medium">Actor or Movie</span> to
             the target <span className="text-white font-medium">Actor or Movie</span> separated by
             ellipses (<span className="font-mono-tabular">...</span>). Every generated puzzle is
-            guaranteed solvable in ≤ 6 guesses, and you can play unlimited paths back-to-back.
+            guaranteed solvable in ≤ 6 guesses, and you can play unlimited paths back-to-back. Open{' '}
+            <span className="text-amber-300 font-medium">Hints</span> anytime to view verified
+            credits for the first/current item in the chain, the last item, or both.
           </p>
         </div>
       )}
@@ -795,14 +839,122 @@ export const GameCastChain: React.FC = () => {
             </div>
           )}
 
-          {showHint && gameState === 'PLAYING' && (
-            <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
-              <span className="font-semibold text-amber-400">
-                Verified Credits Hint for {currentTip.label}:
-              </span>{' '}
-              {validNextHints.length > 0
-                ? validNextHints.join(' · ')
-                : 'Search any movie or co-star via the search bar below.'}
+          {showHintPanel && gameState === 'PLAYING' && (
+            <div className="p-3.5 sm:p-4 rounded-xl bg-slate-900/90 border border-amber-500/30 flex flex-col gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2 text-xs">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span className="font-semibold text-white">Verified Credits Hints</span>
+                  <span className="text-slate-400 hidden sm:inline">
+                    · Pick either end of the chain or both
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    aria-pressed={showStartHint}
+                    onClick={() => {
+                      sound.playTap();
+                      setShowStartHint((prev) => !prev);
+                    }}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                      showStartHint
+                        ? 'bg-blue-500/20 border-blue-400/60 text-blue-200'
+                        : 'bg-slate-800/90 border-white/10 text-slate-300 hover:bg-slate-700'
+                    }`}
+                  >
+                    {isAtStartNode ? 'First Item' : 'Current Step'}: {currentTip.label}
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={showTargetHint}
+                    onClick={() => {
+                      sound.playTap();
+                      setShowTargetHint((prev) => !prev);
+                    }}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                      showTargetHint
+                        ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
+                        : 'bg-slate-800/90 border-white/10 text-slate-300 hover:bg-slate-700'
+                    }`}
+                  >
+                    Last Item: {puzzle.targetNode.label}
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={bothHintsActive}
+                    onClick={() => {
+                      sound.playTap();
+                      const next = !bothHintsActive;
+                      setShowStartHint(next);
+                      setShowTargetHint(next);
+                    }}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono-tabular font-semibold border transition-colors cursor-pointer ${
+                      bothHintsActive
+                        ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+                        : 'bg-slate-800/90 border-white/10 text-slate-200 hover:bg-slate-700'
+                    }`}
+                  >
+                    {bothHintsActive ? 'Hide Both' : 'Show Both'}
+                  </button>
+                </div>
+              </div>
+
+              {!showStartHint && !showTargetHint ? (
+                <p className="text-xs text-slate-400">
+                  Choose a hint above to reveal verified credits for{' '}
+                  <span className="text-blue-300 font-medium">{currentTip.label}</span> (
+                  {isAtStartNode ? 'first item' : 'current step'}),{' '}
+                  <span className="text-amber-300 font-medium">{puzzle.targetNode.label}</span>{' '}
+                  (last item), or both at once.
+                </p>
+              ) : (
+                <div
+                  className={`grid grid-cols-1 ${
+                    bothHintsActive ? 'md:grid-cols-2' : ''
+                  } gap-3`}
+                >
+                  {showStartHint && (
+                    <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/30 text-xs flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-blue-300">
+                          {isAtStartNode ? 'First Item Hint' : 'Current Step Hint'} ·{' '}
+                          {currentTip.label}
+                        </span>
+                        <span className="text-[10px] font-mono-tabular uppercase text-blue-400/80 shrink-0">
+                          {expectedStepType === 'movie' ? 'Films' : 'Cast'}
+                        </span>
+                      </div>
+                      <p className="text-blue-100/90 leading-relaxed">
+                        {startHints.length > 0
+                          ? startHints.join(' · ')
+                          : 'Search any movie or co-star via the search bar below.'}
+                      </p>
+                    </div>
+                  )}
+
+                  {showTargetHint && (
+                    <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-amber-300">
+                          Last Item Hint · {puzzle.targetNode.label}
+                        </span>
+                        <span className="text-[10px] font-mono-tabular uppercase text-amber-400/80 shrink-0">
+                          {puzzle.targetNode.type === 'actor' ? 'Films' : 'Cast'}
+                        </span>
+                      </div>
+                      <p className="text-amber-100/90 leading-relaxed">
+                        {targetHints.length > 0
+                          ? targetHints.join(' · ')
+                          : 'Search any movie or co-star via the search bar below.'}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 

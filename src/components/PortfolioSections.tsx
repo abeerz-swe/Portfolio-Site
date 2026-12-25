@@ -416,23 +416,23 @@ export const HomeView: React.FC<{
           {RESUME_DATA.skills.map((skillGroup) => (
             <div
               key={skillGroup.category}
-              className="min-w-0 overflow-hidden p-5 sm:p-6 lg:p-8 flex flex-col justify-between gap-5 sm:gap-6"
+              className="min-w-0 overflow-hidden p-5 sm:p-6 flex flex-col justify-between gap-5 sm:gap-6"
             >
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular text-blue-400 mb-3 sm:mb-4">
                   <span>CATEGORY {skillGroup.index}</span>
                   <Code2 className="w-4 h-4 shrink-0" />
                 </div>
-                <h3 className="text-lg lg:text-xl font-bold text-white leading-snug mb-3 sm:mb-4 md:min-h-[3rem] lg:min-h-0">
+                <h3 className="text-lg lg:text-xl font-bold text-white leading-snug mb-3 sm:mb-4 md:min-h-[3.25rem] xl:min-h-0">
                   {skillGroup.category}
                 </h3>
                 {/* Clean unboxed typographic list per Zero-Pill Discipline */}
                 <ul className="flex flex-wrap items-baseline gap-x-2 gap-y-2 text-xs sm:text-sm text-slate-200 leading-relaxed">
                   {skillGroup.items.map((item, idx) => (
                     <li key={item} className="inline-flex items-baseline gap-2 max-w-full">
-                      <span className="font-medium text-white break-words">{item}</span>
+                      <span className="font-medium text-white min-w-0 break-words">{item}</span>
                       {idx < skillGroup.items.length - 1 && (
-                        <span aria-hidden="true" className="text-slate-500 select-none">
+                        <span aria-hidden="true" className="text-slate-400 select-none shrink-0">
                           ·
                         </span>
                       )}
