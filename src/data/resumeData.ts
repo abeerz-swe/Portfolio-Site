@@ -36,7 +36,6 @@ export interface GameProjectItem {
 export const RESUME_DATA = {
   name: 'Abeer Zaidi',
   title: 'Software Engineer · Full Stack Development',
-  phone: '+1 (469) 494-1504',
   email: 'abeer.zaidi97@hotmail.com',
   linkedin: LINKEDIN_PROFILE_URL,
   linkedinLabel: LINKEDIN_DISPLAY_HANDLE,

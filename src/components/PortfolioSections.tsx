@@ -19,12 +19,13 @@ import {
   X,
   ExternalLink,
   Mail,
-  Phone,
   MapPin,
   Copy,
   Check,
   Sparkles,
-  Cpu
+  Cpu,
+  Send,
+  AlertCircle
 } from 'lucide-react';
 
 // Custom Brutalist Monograph Vector Artwork for each of the 4 Square Game Tiles
@@ -650,12 +651,119 @@ export const HomeView: React.FC<{
 
 // DEDICATED LINKS PAGE VIEW
 export const LinksView: React.FC = () => {
-  const [copiedField, setCopiedField] = useState<'email' | 'phone' | 'github' | null>(null);
+  const [copiedField, setCopiedField] = useState<'email' | 'github' | 'draft' | null>(null);
+  const [contractorName, setContractorName] = useState('');
+  const [contractorCompany, setContractorCompany] = useState('');
+  const [replyContact, setReplyContact] = useState('');
+  const [inquiryMessage, setInquiryMessage] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [submitStatus, setSubmitStatus] = useState<{
+    state: 'idle' | 'submitting' | 'sent' | 'mailto' | 'error';
+    message?: string;
+    mailtoHref?: string;
+  }>({ state: 'idle' });
 
-  const copyValue = (val: string, field: 'email' | 'phone' | 'github') => {
+  const copyValue = (val: string, field: 'email' | 'github' | 'draft') => {
     navigator.clipboard?.writeText(val).catch(() => {});
     setCopiedField(field);
     setTimeout(() => setCopiedField(null), 2000);
+  };
+
+  const buildFormattedDraft = () => {
+    const subject = `Inquiry from ${contractorName.trim() || 'Portfolio Visitor'}${
+      contractorCompany.trim() ? ` (${contractorCompany.trim()})` : ''
+    }`;
+    const body = [
+      `Name: ${contractorName.trim()}`,
+      contractorCompany.trim() ? `Company: ${contractorCompany.trim()}` : null,
+      `Reply To: ${replyContact.trim()}`,
+      '',
+      inquiryMessage.trim()
+    ]
+      .filter((line) => line !== null)
+      .join('\n');
+    return { subject, body };
+  };
+
+  const buildEmailHref = () => {
+    const { subject, body } = buildFormattedDraft();
+    return `mailto:${RESUME_DATA.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+
+  const handleSendEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (honeypot.trim().length > 0) return;
+
+    const name = contractorName.trim();
+    const company = contractorCompany.trim();
+    const reply = replyContact.trim();
+    const msg = inquiryMessage.trim();
+
+    if (name.length < 2 || reply.length < 3 || msg.length < 5) {
+      setSubmitStatus({
+        state: 'error',
+        message: 'Please fill in your name, reply email or phone, and a short message.'
+      });
+      return;
+    }
+
+    const endpoint = (import.meta.env.VITE_CONTACT_FORM_URL as string | undefined)?.trim();
+    const mailtoHref = buildEmailHref();
+
+    if (!endpoint || !/^https?:\/\//i.test(endpoint)) {
+      window.location.href = mailtoHref;
+      setSubmitStatus({
+        state: 'mailto',
+        message: `Opened an email draft to ${RESUME_DATA.email}. If your email app didn't launch, use the button or copy the message below.`,
+        mailtoHref
+      });
+      return;
+    }
+
+    setSubmitStatus({ state: 'submitting' });
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          name,
+          company,
+          email: reply,
+          replyContact: reply,
+          message: msg,
+          _subject: `Portfolio Inquiry from ${name}${company ? ` (${company})` : ''}`
+        })
+      });
+
+      if (!res.ok) {
+        setSubmitStatus({
+          state: 'error',
+          message: 'Direct form delivery failed. Use the pre-filled email button below instead.',
+          mailtoHref
+        });
+        return;
+      }
+
+      setContractorName('');
+      setContractorCompany('');
+      setReplyContact('');
+      setInquiryMessage('');
+      setHoneypot('');
+      setSubmitStatus({
+        state: 'sent',
+        message: `Email sent to ${RESUME_DATA.name}. Thank you for reaching out!`
+      });
+    } catch {
+      setSubmitStatus({
+        state: 'error',
+        message: 'Unable to reach the form endpoint right now. Use the pre-filled email button below instead.',
+        mailtoHref
+      });
+    }
   };
 
   return (
@@ -668,7 +776,7 @@ export const LinksView: React.FC = () => {
           Links & Social Profiles
         </h1>
         <p className="text-xs sm:text-sm text-slate-400 mt-1.5 sm:mt-2">
-          Connect with {RESUME_DATA.name} via LinkedIn, GitHub, email, or phone.
+          Connect with {RESUME_DATA.name} via LinkedIn, GitHub, or email.
         </p>
       </div>
 
@@ -766,8 +874,8 @@ export const LinksView: React.FC = () => {
         </div>
       </div>
 
-      {/* Direct Contact Strip: Email, Phone, Location */}
-      <div className="rounded-xl sm:rounded-none overflow-hidden grid grid-cols-1 md:grid-cols-3 border border-white/15 bg-[#0A0C10] divide-y md:divide-y-0 md:divide-x divide-white/15">
+      {/* Direct Contact Strip: Email & Location */}
+      <div className="rounded-xl sm:rounded-none overflow-hidden grid grid-cols-1 md:grid-cols-2 border border-white/15 bg-[#0A0C10] divide-y md:divide-y-0 md:divide-x divide-white/15">
         <div className="p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div>
             <div className="text-xs font-mono-tabular text-slate-400 flex items-center gap-2 mb-1">
@@ -799,34 +907,6 @@ export const LinksView: React.FC = () => {
         <div className="p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div>
             <div className="text-xs font-mono-tabular text-slate-400 flex items-center gap-2 mb-1">
-              <Phone className="w-3.5 h-3.5 text-emerald-400" />
-              <span>PHONE</span>
-            </div>
-            <div className="text-sm font-mono-tabular font-semibold text-white">
-              {RESUME_DATA.phone}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <a
-              href={`tel:${RESUME_DATA.phone}`}
-              className="text-xs font-semibold text-emerald-400 hover:text-emerald-300"
-            >
-              Call Direct →
-            </a>
-            <span className="text-slate-600">·</span>
-            <button
-              type="button"
-              onClick={() => copyValue(RESUME_DATA.phone, 'phone')}
-              className="text-xs text-slate-400 hover:text-white cursor-pointer"
-            >
-              {copiedField === 'phone' ? 'Copied!' : 'Copy'}
-            </button>
-          </div>
-        </div>
-
-        <div className="p-5 sm:p-6 flex flex-col justify-between gap-4">
-          <div>
-            <div className="text-xs font-mono-tabular text-slate-400 flex items-center gap-2 mb-1">
               <MapPin className="w-3.5 h-3.5 text-amber-400" />
               <span>LOCATION</span>
             </div>
@@ -837,6 +917,180 @@ export const LinksView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* 03: Contractor Direct Email Inquiry Form */}
+      <form
+        onSubmit={handleSendEmail}
+        className="rounded-xl sm:rounded-none border border-white/15 bg-[#0A0C10] p-5 sm:p-8 flex flex-col gap-5"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/10">
+          <div>
+            <div className="text-xs font-mono-tabular text-blue-400 flex items-center gap-2 mb-1">
+              <Mail className="w-3.5 h-3.5" />
+              <span>03 · DIRECT EMAIL INQUIRY</span>
+            </div>
+            <h2 className="text-lg sm:text-xl font-bold text-white">
+              Send an Email to {RESUME_DATA.name}
+            </h2>
+            <p className="text-xs text-slate-400 mt-1">
+              Contractors, recruiters, and teams: enter your details below to send an email directly to{' '}
+              <span className="font-mono-tabular text-slate-300">{RESUME_DATA.email}</span>.
+            </p>
+          </div>
+        </div>
+
+        {/* Bot honeypot */}
+        <input
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          value={honeypot}
+          onChange={(e) => setHoneypot(e.target.value)}
+          className="hidden"
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label className="flex flex-col gap-1.5 text-xs">
+            <span className="font-mono-tabular text-slate-300 uppercase">
+              Your Name <span className="text-rose-400">*</span>
+            </span>
+            <input
+              type="text"
+              required
+              minLength={2}
+              maxLength={80}
+              value={contractorName}
+              onChange={(e) => setContractorName(e.target.value)}
+              placeholder="Jane Doe"
+              className="px-3.5 py-2.5 rounded-lg bg-[#07090E] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-400"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5 text-xs">
+            <span className="font-mono-tabular text-slate-300 uppercase">
+              Company / Agency
+            </span>
+            <input
+              type="text"
+              maxLength={100}
+              value={contractorCompany}
+              onChange={(e) => setContractorCompany(e.target.value)}
+              placeholder="Optional (e.g. Acme Engineering)"
+              className="px-3.5 py-2.5 rounded-lg bg-[#07090E] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-400"
+            />
+          </label>
+        </div>
+
+        <label className="flex flex-col gap-1.5 text-xs">
+          <span className="font-mono-tabular text-slate-300 uppercase">
+            Your Email or Phone (For Reply) <span className="text-rose-400">*</span>
+          </span>
+          <input
+            type="text"
+            required
+            minLength={3}
+            maxLength={120}
+            value={replyContact}
+            onChange={(e) => setReplyContact(e.target.value)}
+            placeholder="jane@company.com or +1 (555) 123-4567"
+            className="px-3.5 py-2.5 rounded-lg bg-[#07090E] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-400"
+          />
+        </label>
+
+        <label className="flex flex-col gap-1.5 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="font-mono-tabular text-slate-300 uppercase">
+              Project / Role Details <span className="text-rose-400">*</span>
+            </span>
+            <span className="font-mono-tabular text-slate-500">{inquiryMessage.length}/1000</span>
+          </div>
+          <textarea
+            required
+            minLength={5}
+            maxLength={1000}
+            rows={4}
+            value={inquiryMessage}
+            onChange={(e) => setInquiryMessage(e.target.value)}
+            placeholder="Share scope, role details, contract timeline, or availability..."
+            className="px-3.5 py-2.5 rounded-lg bg-[#07090E] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-400 resize-y"
+          />
+        </label>
+
+        {submitStatus.state === 'sent' && (
+          <div
+            role="status"
+            className="p-3.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200 flex items-center gap-2.5"
+          >
+            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{submitStatus.message}</span>
+          </div>
+        )}
+
+        {submitStatus.state === 'mailto' && submitStatus.mailtoHref && (
+          <div
+            role="status"
+            className="p-3.5 rounded-lg bg-blue-500/15 border border-blue-500/40 text-xs text-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <span>{submitStatus.message}</span>
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href={submitStatus.mailtoHref}
+                className="px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs whitespace-nowrap transition-colors"
+              >
+                Open Email App →
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  const { subject, body } = buildFormattedDraft();
+                  copyValue(`Subject: ${subject}\n\n${body}`, 'draft');
+                }}
+                className="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 font-medium text-xs whitespace-nowrap cursor-pointer"
+              >
+                {copiedField === 'draft' ? 'Copied!' : 'Copy Message'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {submitStatus.state === 'error' && (
+          <div
+            role="alert"
+            className="p-3.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="flex items-start sm:items-center gap-2.5">
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5 sm:mt-0" />
+              <span>{submitStatus.message}</span>
+            </div>
+            {submitStatus.mailtoHref && (
+              <a
+                href={submitStatus.mailtoHref}
+                className="px-3 py-1.5 rounded-md bg-white text-slate-950 hover:bg-blue-500 hover:text-white font-semibold text-xs whitespace-nowrap shrink-0 text-center transition-colors"
+              >
+                Open Email Draft →
+              </a>
+            )}
+          </div>
+        )}
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <span className="text-[11px] font-mono-tabular text-slate-500">
+            Include your email or callback info so Abeer can respond.
+          </span>
+          <button
+            type="submit"
+            disabled={submitStatus.state === 'submitting'}
+            className="w-full sm:w-auto px-5 py-3 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold text-xs transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>
+              {submitStatus.state === 'submitting' ? 'Sending Email...' : 'Send Email'}
+            </span>
+          </button>
+        </div>
+      </form>
     </div>
   );
 };
